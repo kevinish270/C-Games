@@ -188,6 +188,35 @@ void getWords(string words[], int category, int& size) {
     }
 }
 
+// HINT FEATURE
+void useHint(string word, string& hiddenWord)
+{
+    bool hintAvailable = false;
+
+    for (int i = 0; i < word.length(); i++)
+    {
+        if (hiddenWord[i] == '_')
+        {
+            hiddenWord[i] = word[i];
+            hintAvailable = true;
+            break;
+        }
+    }
+
+    if (hintAvailable)
+    {
+        color(10);
+        cout << "\n  HINT USED! ONE LETTER HAS BEEN REVEALED!\n";
+    }
+    else
+    {
+        color(14);
+        cout << "\n  No hidden letters left!\n";
+    }
+
+    color(7);
+}
+
 // MAIN PROGRAM
 int main() {
 
@@ -302,8 +331,19 @@ int main() {
             string input;
 
             color(11);
-            cout << "\n  ENTER ONE LETTER: ";
+            cout << "\n  ENTER ONE LETTER (OR H FOR HINT): ";
             cin >> input;
+
+            // HINT KEY
+            if (input == "H" || input == "h")
+            {
+                useHint(word, hiddenWord);
+
+                wrongGuesses++;
+
+                system("pause");
+                continue;
+            }
 
             if (input.length() != 1 ||
                 !isalpha(static_cast<unsigned char>(input[0]))) {
