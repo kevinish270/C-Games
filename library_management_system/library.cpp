@@ -16,6 +16,8 @@ using namespace std;
 //             CONSOLE COLORS
 // ==========================================
 
+bool darkMode = true;
+
 void color(int c) {
     SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
 }
@@ -30,6 +32,26 @@ void pauseScreen() {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
     cin.get();
     color(7);
+}
+
+// ==========================================
+//              THEME TOGGLE (D KEY)
+// ==========================================
+
+void toggleTheme() {
+
+    darkMode = !darkMode;
+
+    if (darkMode) {
+        system("color 07");
+        color(7);
+        cout << "\n  Display theme changed to DARK MODE.\n";
+    }
+    else {
+        system("color 70");
+        color(112);
+        cout << "\n  Display theme changed to LIGHT MODE.\n";
+    }
 }
 
 string shorten(string text, int width) {
@@ -95,7 +117,6 @@ enum Genre {
 string genreName(Genre g) {
 
     switch (g) {
-
         case fiction: return "Fiction";
         case nonfiction: return "Nonfiction";
         case periodical: return "Periodical";
@@ -328,7 +349,6 @@ public:
                 books.push_back(b);
             }
             catch (...) {
-                // Ignore a damaged or incorrectly formatted record.
                 continue;
             }
         }
@@ -375,7 +395,6 @@ public:
                 patrons.push_back(p);
             }
             catch (...) {
-                // Ignore a damaged or incorrectly formatted record.
                 continue;
             }
         }
@@ -986,6 +1005,9 @@ int main() {
         cout << "  9.  Return a Book\n";
         cout << "  10. View Transaction History\n";
 
+        color(14);
+        cout << "\n  D.  Toggle Display Theme\n";
+
         color(12);
         cout << "\n  0.  Exit System\n";
 
@@ -997,12 +1019,32 @@ int main() {
 
         color(7);
 
+        // Check for D/d before reading the numeric menu choice.
+        // This keeps option 10 working correctly.
+
+        cin >> ws;
+
+        if (cin.peek() == 'D' || cin.peek() == 'd') {
+
+            char themeChoice;
+            cin >> themeChoice;
+
+            clearScreen();
+            header();
+
+            toggleTheme();
+
+            pauseScreen();
+
+            continue;
+        }
+
         if (!(cin >> choice)) {
 
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
-            errorMessage("Please enter a valid number.");
+            errorMessage("Please enter a valid number or D.");
             pauseScreen();
             continue;
         }
