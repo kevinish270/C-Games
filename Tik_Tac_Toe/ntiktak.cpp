@@ -37,6 +37,7 @@ bool checkDraw();
 void playGame();
 void displayStatistics();
 void displayScoreboard();
+void pauseGame();
 
 // MAIN FUNCTION
 int main()
@@ -155,7 +156,6 @@ void displayBoard()
                 winningCell = true;
         }
 
-        // Choose cell color
         if (winningCell)
             color(10);
         else if (board[i] == 'X')
@@ -165,7 +165,6 @@ void displayBoard()
         else
             color(7);
 
-        // Display each cell with fixed spacing
         cout << " " << board[i] << " ";
 
         color(11);
@@ -185,10 +184,37 @@ void displayBoard()
     cout << "\n";
 }
 
+// PAUSE GAME
+void pauseGame()
+{
+    char choice;
+
+    color(14);
+    cout << "\n  =================================\n";
+    cout << "             GAME PAUSED!\n";
+    cout << "  =================================\n";
+
+    cout << "\n  Press P to resume: ";
+
+    do
+    {
+        cin >> choice;
+    }
+    while (choice != 'P' && choice != 'p');
+
+    color(10);
+    cout << "\n  GAME RESUMED!\n";
+
+    system("pause");
+
+    color(7);
+}
+
 // MAKE A MOVE
 void makeMove(char player)
 {
     int position;
+    char input;
 
     while (true)
     {
@@ -198,20 +224,27 @@ void makeMove(char player)
             color(9);
 
         cout << "\n  PLAYER " << player;
-        cout << ", ENTER POSITION (1-9): ";
+        cout << ", ENTER POSITION (1-9) OR P TO PAUSE: ";
 
         color(7);
-        cin >> position;
+        cin >> input;
 
-        if (cin.fail())
+        // PAUSE FEATURE
+        if (input == 'P' || input == 'p')
+        {
+            pauseGame();
+            continue;
+        }
+
+        // CHECK NUMBER INPUT
+        if (input < '0' || input > '9')
         {
             color(12);
             cout << "\n  Invalid input! Enter a number.\n";
-
-            cin.clear();
-            cin.ignore(1000, '\n');
             continue;
         }
+
+        position = input - '0';
 
         if (position < 1 || position > 9)
         {
