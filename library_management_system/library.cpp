@@ -3,40 +3,134 @@
 #include <string>
 #include <vector>
 #include <fstream>
+#include <sstream>
+#include <iomanip>
+#include <cstdlib>
+#include <cctype>
+#include <limits>
+#include <windows.h>
+
 using namespace std;
 
-// GENRE
+// ==========================================
+//             CONSOLE COLORS
+// ==========================================
+
+void color(int c) {
+    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), c);
+}
+
+void clearScreen() {
+    system("cls");
+}
+
+void pauseScreen() {
+    color(8);
+    cout << "\n  Press ENTER to continue...";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cin.get();
+    color(7);
+}
+
+string shorten(string text, int width) {
+    if (text.length() > width)
+        return text.substr(0, width - 3) + "...";
+
+    return text;
+}
+
+// ==========================================
+//              DESIGN HEADER
+// ==========================================
+
+void header() {
+
+    color(11);
+
+    cout << "\n";
+    cout << "  ================================================================\n";
+    cout << "                   SMART LIBRARY MANAGEMENT\n";
+    cout << "  ================================================================\n";
+
+    color(8);
+    cout << "                    BOOKS | MEMBERS | RECORDS\n";
+
+    color(11);
+    cout << "  ----------------------------------------------------------------\n";
+
+    color(7);
+}
+
+void sectionTitle(string title) {
+
+    color(14);
+    cout << "\n  >>> " << title << "\n";
+
+    color(8);
+    cout << "  ---------------------------------------------------------------\n";
+
+    color(7);
+}
+
+void successMessage(string message) {
+    color(10);
+    cout << "\n  [SUCCESS] " << message << "\n";
+    color(7);
+}
+
+void errorMessage(string message) {
+    color(12);
+    cout << "\n  [ERROR] " << message << "\n";
+    color(7);
+}
+
+// ==========================================
+//                  GENRE
+// ==========================================
+
 enum Genre {
     fiction, nonfiction, periodical, biography, children
 };
 
 string genreName(Genre g) {
+
     switch (g) {
+
         case fiction: return "Fiction";
         case nonfiction: return "Nonfiction";
         case periodical: return "Periodical";
         case biography: return "Biography";
         case children: return "Children";
     }
+
     return "Unknown";
 }
 
-// ACTIVITY
+// ==========================================
+//                ACTIVITY
+// ==========================================
+
 enum Activity {
     check_out, check_in
 };
 
+// ==========================================
+//                BOOK CLASS
+// ==========================================
 
-// 1. BOOK CLASS
 class Book {
+
 private:
+
     string ISBN, title, author;
     int copyrightDate;
     bool checked_out;
     Genre genre;
 
 public:
+
     Book(string i, string t, string a, int d, Genre g) {
+
         ISBN = i;
         title = t;
         author = a;
@@ -48,9 +142,18 @@ public:
     string getISBN() { return ISBN; }
     string getTitle() { return title; }
     string getAuthor() { return author; }
-    int getCopyrightDate() { return copyrightDate; }
-    bool isCheckedOut() { return checked_out; }
-    Genre getGenre() { return genre; }
+
+    int getCopyrightDate() {
+        return copyrightDate;
+    }
+
+    bool isCheckedOut() {
+        return checked_out;
+    }
+
+    Genre getGenre() {
+        return genre;
+    }
 
     void checkOut() {
         checked_out = true;
@@ -60,7 +163,6 @@ public:
         checked_out = false;
     }
 
-    // Restore book status from file
     void setCheckedOut(bool status) {
         checked_out = status;
     }
@@ -74,31 +176,47 @@ public:
     }
 
     friend ostream& operator<<(ostream& out, Book b) {
+
         out << "Title: " << b.title << endl;
         out << "Author: " << b.author << endl;
         out << "ISBN: " << b.ISBN << endl;
         out << "Genre: " << genreName(b.genre) << endl;
+
         return out;
     }
 };
 
+// ==========================================
+//                PATRON CLASS
+// ==========================================
 
-// 2. PATRON CLASS
 class Patron {
+
 private:
+
     string username, cardNumber;
     int owedFees;
 
 public:
+
     Patron(string u, string c, int f) {
+
         username = u;
         cardNumber = c;
         owedFees = f;
     }
 
-    string getUsername() { return username; }
-    string getCardNumber() { return cardNumber; }
-    int getOwedFees() { return owedFees; }
+    string getUsername() {
+        return username;
+    }
+
+    string getCardNumber() {
+        return cardNumber;
+    }
+
+    int getOwedFees() {
+        return owedFees;
+    }
 
     bool owesFees() {
         return owedFees > 0;
@@ -109,130 +227,177 @@ public:
     }
 };
 
+// ==========================================
+//              TRANSACTION CLASS
+// ==========================================
 
-// 3. TRANSACTION CLASS
 class Transaction {
+
 private:
+
     Book book;
     Patron patron;
     Activity activity;
     string date;
 
 public:
+
     Transaction(Book b, Patron p, Activity a, string d)
         : book(b), patron(p), activity(a), date(d) {
     }
 
     void display() {
-        cout << "\nBook: " << book.getTitle() << endl;
-        cout << "Patron: " << patron.getUsername() << endl;
 
-        if (activity == check_out)
-            cout << "Activity: Check out" << endl;
-        else
-            cout << "Activity: Check in" << endl;
+        cout << left
+             << setw(23) << shorten(book.getTitle(), 21)
+             << setw(20) << shorten(patron.getUsername(), 18);
 
-        cout << "Date: " << date << endl;
+        if (activity == check_out) {
+            color(10);
+            cout << setw(16) << "Borrowed";
+        }
+        else {
+            color(11);
+            cout << setw(16) << "Returned";
+        }
+
+        color(7);
+
+        cout << date << endl;
     }
 };
 
+// ==========================================
+//               LIBRARY CLASS
+// ==========================================
 
-// 4. LIBRARY CLASS
 class Library {
+
 private:
+
     vector<Book> books;
     vector<Patron> patrons;
     vector<Transaction> transactions;
 
 public:
 
-    // LOAD BOOKS FROM FILE
+    // --------------------------------------
+    // LOAD BOOKS
+    // --------------------------------------
+
     void loadBooks() {
+
         ifstream file("books.txt");
 
         if (!file) {
-            cout << "Books file not found. Creating a new one.\n";
             ofstream newFile("books.txt");
             newFile.close();
             return;
         }
 
-        string isbn, title, author;
-        int year, g, status;
+        string line;
 
-        while (getline(file, isbn, '|')) {
+        while (getline(file, line)) {
+            if (line.empty()) continue;
 
-            if (!getline(file, title, '|')) break;
-            if (!getline(file, author, '|')) break;
-            if (!(file >> year)) break;
-            file.ignore();
+            stringstream ss(line);
+            string isbn, title, author;
+            string yearText, genreText, statusText;
 
-            if (!(file >> g)) break;
-            file.ignore();
-
-            if (!(file >> status)) break;
-            file.ignore();
-
-            if (g < 0 || g > 4 || (status != 0 && status != 1)) {
-                cout << "Invalid book record skipped.\n";
+            if (!getline(ss, isbn, '|') ||
+                !getline(ss, title, '|') ||
+                !getline(ss, author, '|') ||
+                !getline(ss, yearText, '|') ||
+                !getline(ss, genreText, '|') ||
+                !getline(ss, statusText)) {
                 continue;
             }
 
-            Book b(isbn, title, author, year, (Genre)g);
-            b.setCheckedOut(status);
+            try {
+                int year = stoi(yearText);
+                int g = stoi(genreText);
+                int status = stoi(statusText);
 
-            books.push_back(b);
+                if (isbn.empty() || title.empty() || author.empty() ||
+                    g < 0 || g > 4 || (status != 0 && status != 1)) {
+                    continue;
+                }
+
+                Book b(isbn, title, author, year, (Genre)g);
+                b.setCheckedOut(status);
+                books.push_back(b);
+            }
+            catch (...) {
+                // Ignore a damaged or incorrectly formatted record.
+                continue;
+            }
         }
 
         file.close();
-        cout << books.size() << " book(s) loaded successfully.\n";
     }
 
+    // --------------------------------------
+    // LOAD PATRONS
+    // --------------------------------------
 
-    // LOAD PATRONS FROM FILE
     void loadPatrons() {
+
         ifstream file("patrons.txt");
 
         if (!file) {
-            cout << "Patrons file not found. Creating a new one.\n";
             ofstream newFile("patrons.txt");
             newFile.close();
             return;
         }
 
-        string username, card;
-        int fees;
+        string line;
 
-        while (getline(file, username, '|')) {
+        while (getline(file, line)) {
+            if (line.empty()) continue;
 
-            if (!getline(file, card, '|')) break;
-            if (!(file >> fees)) break;
-            file.ignore();
+            stringstream ss(line);
+            string username, card, feesText;
 
-            if (fees < 0) {
-                cout << "Invalid patron record skipped.\n";
+            if (!getline(ss, username, '|') ||
+                !getline(ss, card, '|') ||
+                !getline(ss, feesText)) {
                 continue;
             }
 
-            Patron p(username, card, fees);
-            patrons.push_back(p);
+            try {
+                int fees = stoi(feesText);
+
+                if (username.empty() || card.empty() || fees < 0) {
+                    continue;
+                }
+
+                Patron p(username, card, fees);
+                patrons.push_back(p);
+            }
+            catch (...) {
+                // Ignore a damaged or incorrectly formatted record.
+                continue;
+            }
         }
 
         file.close();
-        cout << patrons.size() << " patron(s) loaded successfully.\n";
     }
 
+    // --------------------------------------
+    // SAVE BOOKS
+    // --------------------------------------
 
-    // SAVE BOOKS TO FILE
     void saveBooks() {
+
         ofstream file("books.txt");
 
         if (!file) {
-            cout << "Error saving books.\n";
+            errorMessage("Could not save books.");
             return;
         }
 
         for (int i = 0; i < books.size(); i++) {
+
             file << books[i].getISBN() << "|"
                  << books[i].getTitle() << "|"
                  << books[i].getAuthor() << "|"
@@ -244,17 +409,21 @@ public:
         file.close();
     }
 
+    // --------------------------------------
+    // SAVE PATRONS
+    // --------------------------------------
 
-    // SAVE PATRONS TO FILE
     void savePatrons() {
+
         ofstream file("patrons.txt");
 
         if (!file) {
-            cout << "Error saving patrons.\n";
+            errorMessage("Could not save patrons.");
             return;
         }
 
         for (int i = 0; i < patrons.size(); i++) {
+
             file << patrons[i].getUsername() << "|"
                  << patrons[i].getCardNumber() << "|"
                  << patrons[i].getOwedFees() << endl;
@@ -263,90 +432,320 @@ public:
         file.close();
     }
 
+    // --------------------------------------
+    // DASHBOARD STATISTICS
+    // --------------------------------------
 
-    // ADD BOOK
-    void addBook(Book b) {
+    int availableBooks() {
+
+        int count = 0;
+
         for (int i = 0; i < books.size(); i++) {
+
+            if (!books[i].isCheckedOut())
+                count++;
+        }
+
+        return count;
+    }
+
+    int borrowedBooks() {
+
+        int count = 0;
+
+        for (int i = 0; i < books.size(); i++) {
+
+            if (books[i].isCheckedOut())
+                count++;
+        }
+
+        return count;
+    }
+
+    int totalFees() {
+
+        int total = 0;
+
+        for (int i = 0; i < patrons.size(); i++) {
+            total += patrons[i].getOwedFees();
+        }
+
+        return total;
+    }
+
+    void dashboard() {
+
+        header();
+
+        sectionTitle("LIBRARY DASHBOARD");
+
+        color(11);
+        cout << "\n  LIBRARY OVERVIEW\n\n";
+
+        color(14);
+        cout << "  +----------------------+  +----------------------+\n";
+        cout << "  | TOTAL BOOKS          |  | REGISTERED MEMBERS   |\n";
+
+        color(10);
+        cout << "  | " << left << setw(20) << books.size()
+             << "|  | " << setw(20) << patrons.size() << "|\n";
+
+        color(14);
+        cout << "  +----------------------+  +----------------------+\n";
+
+        cout << "  | AVAILABLE BOOKS      |  | BORROWED BOOKS       |\n";
+
+        color(10);
+        cout << "  | " << setw(20) << availableBooks()
+             << "|  | " << setw(20) << borrowedBooks() << "|\n";
+
+        color(14);
+        cout << "  +----------------------+  +----------------------+\n";
+
+        cout << "  | OUTSTANDING FEES     |\n";
+
+        color(12);
+        cout << "  | " << setw(20) << totalFees() << "|\n";
+
+        color(14);
+        cout << "  +----------------------+\n";
+
+        color(8);
+        cout << "\n  Keep track of your books and members easily.\n";
+
+        color(7);
+    }
+
+    // --------------------------------------
+    // ADD BOOK
+    // --------------------------------------
+
+    void addBook(Book b) {
+
+        for (int i = 0; i < books.size(); i++) {
+
             if (books[i].getISBN() == b.getISBN()) {
-                cout << "Error: A book with this ISBN already exists.\n";
+
+                errorMessage("A book with this ISBN already exists.");
                 return;
             }
         }
 
         books.push_back(b);
+
         saveBooks();
 
-        cout << "Book added successfully.\n";
+        successMessage("Book added successfully.");
     }
 
-
+    // --------------------------------------
     // ADD PATRON
+    // --------------------------------------
+
     void addPatron(Patron p) {
+
         for (int i = 0; i < patrons.size(); i++) {
+
             if (patrons[i].getCardNumber() == p.getCardNumber()) {
-                cout << "Error: This card number is already registered.\n";
+
+                errorMessage("This card number is already registered.");
                 return;
             }
         }
 
         patrons.push_back(p);
+
         savePatrons();
 
-        cout << "Patron added successfully.\n";
+        successMessage("Patron registered successfully.");
     }
 
+    // --------------------------------------
+    // DISPLAY BOOK CATALOG
+    // --------------------------------------
 
-    // DISPLAY ALL BOOKS
     void displayBooks() {
+
+        sectionTitle("BOOK COLLECTION");
+
         if (books.empty()) {
-            cout << "No books available.\n";
+
+            errorMessage("No books available in the library.");
             return;
         }
+
+        color(11);
+
+        cout << "\n";
+        cout << left
+             << setw(6) << "No."
+             << setw(22) << "BOOK TITLE"
+             << setw(19) << "AUTHOR"
+             << setw(14) << "ISBN"
+             << setw(13) << "GENRE"
+             << setw(10) << "YEAR"
+             << "STATUS\n";
+
+        color(8);
+
+        cout << "  -------------------------------------------------------------------------------\n";
 
         for (int i = 0; i < books.size(); i++) {
-            cout << "\nBook " << i + 1 << endl;
-            cout << books[i];
-            cout << "Status: ";
 
-            if (books[i].isCheckedOut())
-                cout << "Checked out\n";
-            else
+            color(7);
+
+            cout << left
+                 << setw(6) << i + 1
+                 << setw(22) << shorten(books[i].getTitle(), 19)
+                 << setw(19) << shorten(books[i].getAuthor(), 16)
+                 << setw(14) << books[i].getISBN()
+                 << setw(13) << genreName(books[i].getGenre())
+                 << setw(10) << books[i].getCopyrightDate();
+
+            if (books[i].isCheckedOut()) {
+
+                color(12);
+                cout << "Borrowed\n";
+            }
+            else {
+
+                color(10);
                 cout << "Available\n";
+            }
         }
+
+        color(8);
+        cout << "  -------------------------------------------------------------------------------\n";
+
+        color(7);
+        cout << "\n  Total books: " << books.size() << endl;
     }
 
+    // --------------------------------------
+    // DISPLAY PATRONS
+    // --------------------------------------
 
-    // DISPLAY ALL PATRONS
     void displayPatrons() {
+
+        sectionTitle("REGISTERED LIBRARY MEMBERS");
+
         if (patrons.empty()) {
-            cout << "No patrons registered.\n";
+
+            errorMessage("No members registered.");
             return;
         }
 
+        color(11);
+
+        cout << "\n";
+        cout << left
+             << setw(7) << "No."
+             << setw(27) << "MEMBER NAME"
+             << setw(22) << "CARD NUMBER"
+             << "OWED FEES\n";
+
+        color(8);
+        cout << "  ---------------------------------------------------------------\n";
+
         for (int i = 0; i < patrons.size(); i++) {
-            cout << "\nUsername: " << patrons[i].getUsername() << endl;
-            cout << "Card number: " << patrons[i].getCardNumber() << endl;
-            cout << "Owed fees: " << patrons[i].getOwedFees() << endl;
+
+            color(7);
+
+            cout << left
+                 << setw(7) << i + 1
+                 << setw(27) << shorten(patrons[i].getUsername(), 24)
+                 << setw(22) << patrons[i].getCardNumber();
+
+            if (patrons[i].owesFees()) {
+
+                color(12);
+                cout << patrons[i].getOwedFees() << "  [UNPAID]\n";
+            }
+            else {
+
+                color(10);
+                cout << "0  [CLEAR]\n";
+            }
         }
+
+        color(8);
+        cout << "  ---------------------------------------------------------------\n";
+
+        color(7);
+        cout << "\n  Total registered members: " << patrons.size() << endl;
     }
 
+    // --------------------------------------
+    // SEARCH BOOK BY TITLE
+    // --------------------------------------
 
-    // CHECK OUT BOOK
+    void searchBook(string searchTitle) {
+
+        sectionTitle("BOOK SEARCH");
+
+        bool found = false;
+
+        for (int i = 0; i < books.size(); i++) {
+
+            string title = books[i].getTitle();
+
+            string search = searchTitle;
+
+            for (int j = 0; j < title.length(); j++)
+                title[j] = tolower((unsigned char)title[j]);
+
+            for (int j = 0; j < search.length(); j++)
+                search[j] = tolower((unsigned char)search[j]);
+
+            if (title.find(search) != string::npos) {
+
+                found = true;
+
+                cout << "\n  Book: " << books[i].getTitle();
+                cout << "\n  Author: " << books[i].getAuthor();
+                cout << "\n  ISBN: " << books[i].getISBN();
+                cout << "\n  Genre: " << genreName(books[i].getGenre());
+                cout << "\n  Year: " << books[i].getCopyrightDate();
+
+                cout << "\n  Status: ";
+
+                if (books[i].isCheckedOut()) {
+                    color(12);
+                    cout << "Borrowed\n";
+                }
+                else {
+                    color(10);
+                    cout << "Available\n";
+                }
+
+                color(7);
+                cout << "  ----------------------------------------\n";
+            }
+        }
+
+        if (!found)
+            errorMessage("No matching book found.");
+    }
+
+    // --------------------------------------
+    // BORROW BOOK
+    // --------------------------------------
+
     void borrowBook(string isbn, string card, string date) {
 
         int bookIndex = -1;
         int patronIndex = -1;
 
-        // Find book
         for (int i = 0; i < books.size(); i++) {
+
             if (books[i].getISBN() == isbn) {
                 bookIndex = i;
                 break;
             }
         }
 
-        // Find patron
         for (int i = 0; i < patrons.size(); i++) {
+
             if (patrons[i].getCardNumber() == card) {
                 patronIndex = i;
                 break;
@@ -354,29 +753,27 @@ public:
         }
 
         if (bookIndex == -1) {
-            cout << "Error: Book not found.\n";
+            errorMessage("Book not found.");
             return;
         }
 
         if (patronIndex == -1) {
-            cout << "Error: Patron not found.\n";
+            errorMessage("Patron not found.");
             return;
         }
 
         if (patrons[patronIndex].owesFees()) {
-            cout << "Error: Patron owes library fees.\n";
+            errorMessage("Member has outstanding library fees.");
             return;
         }
 
         if (books[bookIndex].isCheckedOut()) {
-            cout << "Error: Book is already checked out.\n";
+            errorMessage("This book is already borrowed.");
             return;
         }
 
-        // Update book status
         books[bookIndex].checkOut();
 
-        // Create transaction
         Transaction t(books[bookIndex], patrons[patronIndex],
                       check_out, date);
 
@@ -384,17 +781,20 @@ public:
 
         saveBooks();
 
-        cout << "Book borrowed successfully.\n";
+        successMessage("Book borrowed successfully.");
     }
 
+    // --------------------------------------
+    // RETURN BOOK
+    // --------------------------------------
 
-    // CHECK IN BOOK
     void returnBook(string isbn, string card, string date) {
 
         int bookIndex = -1;
         int patronIndex = -1;
 
         for (int i = 0; i < books.size(); i++) {
+
             if (books[i].getISBN() == isbn) {
                 bookIndex = i;
                 break;
@@ -402,6 +802,7 @@ public:
         }
 
         for (int i = 0; i < patrons.size(); i++) {
+
             if (patrons[i].getCardNumber() == card) {
                 patronIndex = i;
                 break;
@@ -409,12 +810,12 @@ public:
         }
 
         if (bookIndex == -1 || patronIndex == -1) {
-            cout << "Error: Book or patron not found.\n";
+            errorMessage("Book or patron not found.");
             return;
         }
 
         if (!books[bookIndex].isCheckedOut()) {
-            cout << "Error: Book has not been borrowed.\n";
+            errorMessage("This book has not been borrowed.");
             return;
         }
 
@@ -427,220 +828,441 @@ public:
 
         saveBooks();
 
-        cout << "Book returned successfully.\n";
+        successMessage("Book returned successfully.");
     }
 
-
+    // --------------------------------------
     // UPDATE PATRON FEES
+    // --------------------------------------
+
     void updateFees(string card, int fees) {
+
         for (int i = 0; i < patrons.size(); i++) {
+
             if (patrons[i].getCardNumber() == card) {
+
                 patrons[i].setFees(fees);
 
                 savePatrons();
 
-                cout << "Fees updated successfully.\n";
+                successMessage("Patron fees updated successfully.");
                 return;
             }
         }
 
-        cout << "Patron not found.\n";
+        errorMessage("Patron not found.");
     }
 
+    // --------------------------------------
+    // DISPLAY PATRONS WITH FEES
+    // --------------------------------------
 
-    // RETURN NAMES OF PATRONS WHO OWE FEES
-    vector<string> patronsWithFees() {
-        vector<string> names;
+    void displayPatronsWithFees() {
+
+        sectionTitle("MEMBERS WITH OUTSTANDING FEES");
+
+        bool found = false;
 
         for (int i = 0; i < patrons.size(); i++) {
+
             if (patrons[i].owesFees()) {
-                names.push_back(patrons[i].getUsername());
+
+                found = true;
+
+                color(12);
+
+                cout << "\n  Member: " << patrons[i].getUsername();
+                cout << "\n  Card: " << patrons[i].getCardNumber();
+                cout << "\n  Outstanding fees: " << patrons[i].getOwedFees();
+                cout << "\n  ----------------------------------------\n";
             }
         }
 
-        return names;
+        if (!found) {
+
+            color(10);
+            cout << "\n  No members have outstanding fees.\n";
+        }
+
+        color(7);
     }
 
-
+    // --------------------------------------
     // DISPLAY TRANSACTIONS
+    // --------------------------------------
+
     void displayTransactions() {
+
+        sectionTitle("LIBRARY TRANSACTION HISTORY");
+
         if (transactions.empty()) {
-            cout << "No transactions available.\n";
+
+            errorMessage("No transactions available in this session.");
             return;
         }
 
+        color(11);
+
+        cout << "\n";
+        cout << left
+             << setw(23) << "BOOK TITLE"
+             << setw(20) << "MEMBER"
+             << setw(16) << "ACTIVITY"
+             << "DATE\n";
+
+        color(8);
+        cout << "  ------------------------------------------------------------------\n";
+
         for (int i = 0; i < transactions.size(); i++) {
-            cout << "\nTransaction " << i + 1 << endl;
             transactions[i].display();
         }
+
+        color(8);
+        cout << "  ------------------------------------------------------------------\n";
+
+        color(7);
     }
 
 };
 
+// ==========================================
+//               MAIN FUNCTION
+// ==========================================
 
-// MAIN FUNCTION
 int main() {
 
     Library library;
 
-    // Load saved books and patrons when program starts
-    cout << "\nLoading library information...\n";
+    // LOAD SAVED INFORMATION
+
+    color(11);
+
+    cout << "\n\n  Initializing Smart Library System...\n";
+
+    color(10);
+    cout << "  Loading books and members...\n";
 
     library.loadBooks();
     library.loadPatrons();
 
+    system("timeout /t 1 > nul");
+
     int choice;
 
     do {
-        cout << "\n====== LIBRARY MANAGEMENT SYSTEM ======\n";
-        cout << "1. Add Book\n";
-        cout << "2. Register Patron\n";
-        cout << "3. Display Books\n";
-        cout << "4. Display Patrons\n";
-        cout << "5. Borrow Book\n";
-        cout << "6. Return Book\n";
-        cout << "7. Update Patron Fees\n";
-        cout << "8. Display Patrons Who Owe Fees\n";
-        cout << "9. Display Transactions\n";
-        cout << "0. Exit\n";
 
-        cout << "Enter your choice: ";
-        cin >> choice;
+        clearScreen();
+
+        // DASHBOARD
+
+        library.dashboard();
+
+        // MAIN MENU
+
+        sectionTitle("MAIN MENU");
+
+        color(11);
+        cout << "\n  BOOK MANAGEMENT\n";
+
+        color(7);
+        cout << "  1.  Add New Book\n";
+        cout << "  2.  View Book Collection\n";
+        cout << "  3.  Search Book by Title\n";
+
+        color(11);
+        cout << "\n  MEMBER MANAGEMENT\n";
+
+        color(7);
+        cout << "  4.  Register New Member\n";
+        cout << "  5.  View Registered Members\n";
+        cout << "  6.  Update Member Fees\n";
+        cout << "  7.  View Members With Outstanding Fees\n";
+
+        color(11);
+        cout << "\n  LIBRARY OPERATIONS\n";
+
+        color(7);
+        cout << "  8.  Borrow a Book\n";
+        cout << "  9.  Return a Book\n";
+        cout << "  10. View Transaction History\n";
+
+        color(12);
+        cout << "\n  0.  Exit System\n";
+
+        color(14);
+        cout << "\n  ---------------------------------------------------------------\n";
+
+        color(10);
+        cout << "  Enter your choice: ";
+
+        color(7);
+
+        if (!(cin >> choice)) {
+
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+            errorMessage("Please enter a valid number.");
+            pauseScreen();
+            continue;
+        }
+
+        clearScreen();
+        header();
+
+        // ----------------------------------
+        // 1. ADD BOOK
+        // ----------------------------------
 
         if (choice == 1) {
+
+            sectionTitle("REGISTER A NEW BOOK");
+
             string isbn, title, author;
             int year, g;
 
-            cout << "Enter ISBN: ";
+            cout << "\n  Enter ISBN: ";
             cin >> isbn;
 
-            cout << "Enter title: ";
+            cout << "  Enter book title: ";
             cin >> ws;
             getline(cin, title);
 
-            cout << "Enter author: ";
+            cout << "  Enter author name: ";
             getline(cin, author);
 
-            cout << "Enter copyright year: ";
+            cout << "  Enter copyright year: ";
             cin >> year;
 
-            cout << "Choose genre:\n";
-            cout << "0. Fiction\n1. Nonfiction\n2. Periodical\n";
-            cout << "3. Biography\n4. Children\n";
-            cout << "Enter genre number: ";
+            sectionTitle("SELECT BOOK GENRE");
+
+            cout << "\n  0. Fiction\n";
+            cout << "  1. Nonfiction\n";
+            cout << "  2. Periodical\n";
+            cout << "  3. Biography\n";
+            cout << "  4. Children\n";
+
+            cout << "\n  Select genre: ";
             cin >> g;
 
             if (g < 0 || g > 4) {
-                cout << "Invalid genre.\n";
-            } else {
+
+                errorMessage("Invalid genre selection.");
+            }
+            else if (year < 0 || year > 9999) {
+
+                errorMessage("Invalid copyright year.");
+            }
+            else {
+
                 Book b(isbn, title, author, year, (Genre)g);
+
                 library.addBook(b);
             }
         }
 
+        // ----------------------------------
+        // 2. DISPLAY BOOKS
+        // ----------------------------------
+
         else if (choice == 2) {
+
+            library.displayBooks();
+        }
+
+        // ----------------------------------
+        // 3. SEARCH BOOK
+        // ----------------------------------
+
+        else if (choice == 3) {
+
+            string title;
+
+            sectionTitle("SEARCH LIBRARY COLLECTION");
+
+            cout << "\n  Enter book title or keyword: ";
+            cin >> ws;
+            getline(cin, title);
+
+            library.searchBook(title);
+        }
+
+        // ----------------------------------
+        // 4. REGISTER PATRON
+        // ----------------------------------
+
+        else if (choice == 4) {
+
             string username, card;
             int fees;
 
-            cout << "Enter username: ";
+            sectionTitle("REGISTER NEW MEMBER");
+
+            cout << "\n  Enter member name: ";
             cin >> ws;
             getline(cin, username);
 
-            cout << "Enter card number: ";
+            cout << "  Enter card number: ";
             cin >> card;
 
-            cout << "Enter owed fees: ";
+            cout << "  Enter owed fees: ";
             cin >> fees;
 
             if (fees < 0) {
-                cout << "Fees cannot be negative.\n";
-            } else {
+
+                errorMessage("Fees cannot be negative.");
+            }
+            else {
+
                 Patron p(username, card, fees);
+
                 library.addPatron(p);
             }
         }
 
-        else if (choice == 3) {
-            library.displayBooks();
-        }
+        // ----------------------------------
+        // 5. DISPLAY PATRONS
+        // ----------------------------------
 
-        else if (choice == 4) {
+        else if (choice == 5) {
+
             library.displayPatrons();
         }
 
-        else if (choice == 5) {
-            string isbn, card, date;
+        // ----------------------------------
+        // 6. UPDATE FEES
+        // ----------------------------------
 
-            cout << "Enter book ISBN: ";
-            cin >> isbn;
+        else if (choice == 6) {
 
-            cout << "Enter patron card number: ";
+            string card;
+            int fees;
+
+            sectionTitle("UPDATE MEMBER FEES");
+
+            cout << "\n  Enter member card number: ";
             cin >> card;
 
-            cout << "Enter date (DD/MM/YYYY): ";
+            cout << "  Enter new fees: ";
+            cin >> fees;
+
+            if (fees < 0) {
+
+                errorMessage("Fees cannot be negative.");
+            }
+            else {
+
+                library.updateFees(card, fees);
+            }
+        }
+
+        // ----------------------------------
+        // 7. MEMBERS WITH FEES
+        // ----------------------------------
+
+        else if (choice == 7) {
+
+            library.displayPatronsWithFees();
+        }
+
+        // ----------------------------------
+        // 8. BORROW BOOK
+        // ----------------------------------
+
+        else if (choice == 8) {
+
+            string isbn, card, date;
+
+            sectionTitle("BOOK BORROWING");
+
+            cout << "\n  Enter book ISBN: ";
+            cin >> isbn;
+
+            cout << "  Enter member card number: ";
+            cin >> card;
+
+            cout << "  Enter date (DD/MM/YYYY): ";
             cin >> date;
 
             library.borrowBook(isbn, card, date);
         }
 
-        else if (choice == 6) {
+        // ----------------------------------
+        // 9. RETURN BOOK
+        // ----------------------------------
+
+        else if (choice == 9) {
+
             string isbn, card, date;
 
-            cout << "Enter book ISBN: ";
+            sectionTitle("BOOK RETURN");
+
+            cout << "\n  Enter book ISBN: ";
             cin >> isbn;
 
-            cout << "Enter patron card number: ";
+            cout << "  Enter member card number: ";
             cin >> card;
 
-            cout << "Enter date (DD/MM/YYYY): ";
+            cout << "  Enter date (DD/MM/YYYY): ";
             cin >> date;
 
             library.returnBook(isbn, card, date);
         }
 
-        else if (choice == 7) {
-            string card;
-            int fees;
+        // ----------------------------------
+        // 10. TRANSACTIONS
+        // ----------------------------------
 
-            cout << "Enter patron card number: ";
-            cin >> card;
+        else if (choice == 10) {
 
-            cout << "Enter new fees: ";
-            cin >> fees;
-
-            if (fees < 0) {
-                cout << "Fees cannot be negative.\n";
-            } else {
-                library.updateFees(card, fees);
-            }
-        }
-
-        else if (choice == 8) {
-            vector<string> names = library.patronsWithFees();
-
-            cout << "\nPatrons who owe fees:\n";
-
-            if (names.empty()) {
-                cout << "No patrons owe fees.\n";
-            } else {
-                for (int i = 0; i < names.size(); i++) {
-                    cout << names[i] << endl;
-                }
-            }
-        }
-
-        else if (choice == 9) {
             library.displayTransactions();
         }
 
-        else if (choice != 0) {
-            cout << "Invalid choice. Try again.\n";
+        // ----------------------------------
+        // EXIT
+        // ----------------------------------
+
+        else if (choice == 0) {
+
+            clearScreen();
+
+            header();
+
+            color(10);
+
+            cout << "\n\n";
+            cout << "          THANK YOU FOR USING OUR LIBRARY!\n";
+            cout << "                 SEE YOU AGAIN!\n";
+
+            color(14);
+
+            cout << "\n          FINAL LIBRARY STATISTICS\n";
+
+            cout << "\n          Total Books: "
+                 << library.availableBooks() + library.borrowedBooks();
+
+            cout << "\n          Available Books: "
+                 << library.availableBooks();
+
+            cout << "\n          Borrowed Books: "
+                 << library.borrowedBooks();
+
+            cout << "\n          Registered Members: "
+                 << "\n";
+
+            color(7);
+        }
+
+        else {
+
+            errorMessage("Invalid menu option. Please try again.");
+        }
+
+        if (choice != 0) {
+            pauseScreen();
         }
 
     } while (choice != 0);
 
-    cout << "Thank you for using the library system.\n";
-
     return 0;
 }
-
